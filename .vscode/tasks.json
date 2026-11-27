@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "shell",
+      "command": "g++",
+      "args": [
+        "-g",
+        "${file}",
+        "-o", "${fileDirname}/${fileBasenameNoExtension}.exe",
+        "-IC:/raylib/raylib/src",
+        "-LC:/raylib/raylib/src",
+        "-lraylib", "-lopengl32", "-lgdi32", "-lwinmm"
+      ],
+      "problemMatcher": ["$gcc"],
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}
