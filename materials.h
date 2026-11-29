@@ -2,133 +2,77 @@
 #include "raylib.h"
 #include <cstdint>
 #include <vector>
-using namespace std;
 
 // List of material types
-enum class cellMaterial : uint8_t {
-    empty,
-    wall,
-    sand,
-    dust,
-    water,
+enum cellMaterial : uint8_t {
+    M_EMPTY,
+    M_WALL,
+    M_SAND,
+    M_DUST,
+    M_WATER,
 
     // last member can be used for total material #
-    count
+    M_COUNT
 };
 
-inline const Color materialColors[(int)cellMaterial::count] = {
-    RAYWHITE,
-    BLACK,
-    BEIGE,
-    LIGHTGRAY,
-    BLUE
+// Flags for material properties
+enum materialFlags : uint8_t {
+    F_NONE = 0,
+    F_FALL = 1 << 0,                // Tries to fall straight down
+    F_DIAGONAL = 1 << 1,            // Slides down diagonally if open
+    F_SIDEWAYS = 1 << 2,            // Spreads across flat ground if open
+    F_DRIFT = 1 << 3,               // Drifts sideways if falling
+    F_CORNER_BLOCKING = 1 << 4      // Blocks diagonal movement if a corner is blocked (prevents moving through "gaps" in walls)
+};
+
+struct materialProperties {
+    Color color;
+    uint8_t flags;
+};
+
+// Assigns the color and property flags to each material
+inline const materialProperties MATS[(int)M_COUNT] = {
+    { RAYWHITE, 0 },    // empty
+    { BLACK, 0 },       // wall
+    { BEIGE,        F_FALL | F_DIAGONAL | F_CORNER_BLOCKING },              // sand
+    { LIGHTGRAY,    F_DIAGONAL | F_CORNER_BLOCKING | F_DRIFT },    // dust
+    { BLUE,         F_FALL | F_DIAGONAL | F_SIDEWAYS }                      // water
 };
 
 struct Cell {
-    cellMaterial type = cellMaterial::empty;
+    cellMaterial type = M_EMPTY;
     bool updated = false;
 };
 
 class cellGrid {
 public:
     cellGrid(int w, int h) : width(w), height(h), cells(w * h) {}
-
     bool scanLR = true;
 
     bool inBounds(int x, int y) const {
         return x >= 0 && x < width && y >= 0 && y < height;
     }
-
-    cellMaterial Get(int x, int y) const {
-        if (!inBounds(x, y)) return cellMaterial::wall;
-		return cells[y * width + x].type;
+    bool isUpdated(int x, int y) const {
+        if (!inBounds(x, y)) return false;
+        return cells[y * width + x].updated;
     }
 
+    void markUpdated(int x, int y, bool u) {
+        if (!inBounds(x, y)) return;
+        cells[y * width + x].updated = u;
+    }
+    void clearUpdated() {
+        for (Cell& c : cells) c.updated = false;
+    }
+
+    // Get() and Set()
+    cellMaterial Get(int x, int y) const {
+        if (!inBounds(x, y)) return M_WALL;
+		return cells[y * width + x].type;
+    }
     void Set(int x, int y, cellMaterial m) {
         if (!inBounds(x, y)) return;
         cells[y * width + x].type = m;
-    }
-
-    // Gravity/Settling logic for each material
-    // copies for now, should move into a new file
-    void Step() {
-        scanLR = !scanLR;
-        for (Cell& c : cells) c.updated = false;
-        for (int y = height - 1; y >= 0; y--) {
-            for (int i = 0; i < width; i++) {
-                int x = scanLR ? i : width - 1 - i;
-
-                // Sand
-                if (Get(x, y) == cellMaterial::sand) {
-                    // Check each side and the diagonal below it
-                    bool dLeftOpen = (Get(x - 1, y + 1) == cellMaterial::empty) && (Get(x - 1, y) == cellMaterial::empty);
-                    bool dRightOpen = (Get(x + 1, y + 1) == cellMaterial::empty) && (Get(x + 1, y) == cellMaterial::empty);
-                    int dx = 0, dy = 0;
-                    
-                    // falls down if the bottom is empty,
-                    // pick a random side to fall into if both are open, otherwise fall into the open side
-                    if (Get(x, y + 1) == cellMaterial::empty) dy = 1;
-                    else if (dLeftOpen && dRightOpen) {dx = GetRandomValue(0,1) * 2 - 1; dy = 1;}
-                    else if (dRightOpen) {dx = 1; dy = 1;}
-                    else if (dLeftOpen) {dx = -1; dy = 1;}
-
-                    if (dx != 0 || dy != 0) {
-                        Set(x, y, cellMaterial::empty);
-                        Set(x + dx, y + dy, cellMaterial::sand);
-                    }
-                }
-
-                // Water (modified copy of sand for now)
-                if (Get(x, y) == cellMaterial::water) {
-                    // updated flag keeps things from moving twice per frame (moving into the next position to be scanned)
-                    if (cells[y * width + x].updated) continue;
-
-                    // Check each side and the diagonal below it, seperately
-                    bool lOpen = Get(x - 1, y) == cellMaterial::empty;
-                    bool rOpen = Get(x + 1, y) == cellMaterial::empty;
-                    bool dLeftOpen = (Get(x - 1, y + 1) == cellMaterial::empty);
-                    bool dRightOpen = (Get(x + 1, y + 1) == cellMaterial::empty);
-                    int dx = 0, dy = 0;
-
-                    // move into open diagonals
-                    if (Get(x, y + 1) == cellMaterial::empty) dy = 1;
-                    else if (dLeftOpen && dRightOpen) { dx = GetRandomValue(0,1) * 2 - 1; dy = 1;}
-                    else if (dRightOpen) {dx = 1; dy = 1;}
-                    else if (dLeftOpen) {dx = -1; dy = 1;}
-
-                    // slide on flat ground
-                    else if (lOpen && rOpen) dx = GetRandomValue(0,1) * 2 - 1;
-                    else if (rOpen) dx = 1;
-                    else if (lOpen) dx = -1;
-
-                    if (dx != 0 || dy != 0) {
-                        Set(x, y, cellMaterial::empty);
-                        Set(x + dx, y + dy, cellMaterial::water);
-                        cells[(y + dy) * width + (x + dx)].updated = true;
-                    }
-                }
-
-                // Dust (also sand copy, moves midair)
-                if (Get(x, y) == cellMaterial::dust) {
-                    // Check each side and the diagonal below it
-                    bool dLeftOpen = (Get(x - 1, y + 1) == cellMaterial::empty) && (Get(x - 1, y) == cellMaterial::empty);
-                    bool dRightOpen = (Get(x + 1, y + 1) == cellMaterial::empty) && (Get(x + 1, y) == cellMaterial::empty);
-                    int dx = 0, dy = 0;
-
-                    // dx and dy movement being seperate if/else chains allows dust to drift midair
-                    if (Get(x, y + 1) == cellMaterial::empty) dy = 1;
-                    
-                    if (dLeftOpen && dRightOpen) dx = GetRandomValue(0,1) * 2 - 1;
-                    else if (dRightOpen) dx = 1;
-                    else if (dLeftOpen) dx = -1;
-
-                    if (dx != 0 || dy != 0) {
-                        Set(x, y, cellMaterial::empty);
-                        Set(x + dx, y + dy, cellMaterial::dust);
-                    }
-                }
-            }
-        }
     }
 
     int Width() const { return width; }
@@ -136,5 +80,58 @@ public:
 
 private:
     int width, height;
-    vector<Cell> cells;
+    std::vector<Cell> cells;
 };
+
+inline void updateCell(cellGrid& g, int x, int y) {
+    cellMaterial self = g.Get(x, y);
+    uint8_t f = MATS[(int)self].flags;
+    if (f == 0) return; // Do nothing on wall, empty etc
+
+    // 3x3 neighborhood
+    cellMaterial n[3][3];
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            n[dy + 1][dx + 1] = g.Get(x + dx, y + dy);
+        }
+    }
+    auto open = [&](int dx, int dy) { return g.inBounds(x + dx, y + dy) && n[dy + 1][dx + 1] == M_EMPTY; };
+
+    int r = GetRandomValue(0, 1) * 2 - 1; // either 1 or -1
+
+    // Allow moves if the material has the right flag and the target is open
+    bool down = (f & F_FALL) && open(0, 1);
+    bool dl = (f & F_DIAGONAL) && open(-1, 1) && (!(f & F_CORNER_BLOCKING) || open(-1, 0));
+    bool dr = (f & F_DIAGONAL) && open(1, 1) && (!(f & F_CORNER_BLOCKING) || open(1, 0));
+    bool sl = (f & F_SIDEWAYS) && open(-1, 0);
+    bool sr = (f & F_SIDEWAYS) && open(1, 0);
+    // A second check for falling that runs AFTER diagonal checks, so lighter materials can drift and still settle
+    bool down2 = (f & F_DRIFT) && open(0, 1);
+
+    int dx = 0, dy = 0;
+    if (down) dy = 1;
+    else if (dl && dr)  { dx = r; dy = 1; }
+    else if (dl)        { dx = -1; dy = 1; }
+    else if (dr)        { dx = 1; dy = 1; }
+    else if (sl && sr)  { dx = r; }
+    else if (sl)        { dx = -1; }
+    else if (sr)        { dx = 1; }
+    else if (down2)     { dy = 1; }
+
+    if (dx != 0 || dy != 0) {
+        g.Set(x, y, M_EMPTY);
+        g.Set(x + dx, y + dy, self);
+        g.markUpdated(x + dx, y + dy, true);
+    }
+}
+
+inline void Step(cellGrid& g) {
+    g.scanLR = !g.scanLR;
+    g.clearUpdated();
+    for (int y = g.Height() - 1; y >= 0; y--) {
+        for (int i = 0; i < g.Width(); i++) {
+            int x = g.scanLR ? i : g.Width() - 1 - i;
+            if (!g.isUpdated(x, y)) updateCell(g, x, y);
+        }
+    }
+}

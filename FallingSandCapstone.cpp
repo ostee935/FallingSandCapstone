@@ -25,7 +25,7 @@ int main(void)
     Rectangle dst = { 0, 0, (float)gridWidth * scale, (float)gridHeight * scale };
 
 
-    cellMaterial current = cellMaterial::sand;
+    cellMaterial current = M_SAND;
 
     // --- Main Gameloop --- 
     while (!WindowShouldClose()) {
@@ -36,25 +36,25 @@ int main(void)
 
 
     // Material Selection
-    if (IsKeyPressed(KEY_ONE)) current = cellMaterial::sand;
-    if (IsKeyPressed(KEY_TWO)) current = cellMaterial::water;
-    if (IsKeyPressed(KEY_THREE)) current = cellMaterial::dust;
-    if (IsKeyPressed(KEY_FOUR)) current = cellMaterial::wall;
+    if (IsKeyPressed(KEY_ONE)) current = M_SAND;
+    if (IsKeyPressed(KEY_TWO)) current = M_WATER;
+    if (IsKeyPressed(KEY_THREE)) current = M_DUST;
+    if (IsKeyPressed(KEY_FOUR)) current = M_WALL;
 
     if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
         grid.Set(gx, gy, current);
     }
     if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-        grid.Set(gx, gy, cellMaterial::empty);
+        grid.Set(gx, gy, M_EMPTY);
     }
 
     // Simulation
-    grid.Step();
+    Step(grid);
 
     // Render Grid
     for (int y=0; y<gridHeight; y++)
         for (int x=0; x<gridWidth; x++) {
-            Color c = materialColors[(int)grid.Get(x,y)];
+            Color c = MATS[(int)grid.Get(x, y)].color;
             ImageDrawPixel(&image, x, y, c);
         }
 
@@ -70,10 +70,10 @@ int main(void)
             DrawRectangleLines(gx * scale, gy * scale, scale, scale, BLACK);
         }
 
-        if (current == cellMaterial::sand) DrawText("Selected Sand", 10, 10, 20, BLACK);
-        if (current == cellMaterial::water) DrawText("Selected Water", 10, 10, 20, BLACK);
-        if (current == cellMaterial::wall) DrawText("Selected Wall", 10, 10, 20, BLACK);
-        if (current == cellMaterial::dust) DrawText("Selected Dust", 10, 10, 20, BLACK);
+        if (current == M_SAND) DrawText("Selected Sand", 10, 10, 20, BLACK);
+        if (current == M_WATER) DrawText("Selected Water", 10, 10, 20, BLACK);
+        if (current == M_WALL) DrawText("Selected Wall", 10, 10, 20, BLACK);
+        if (current == M_DUST) DrawText("Selected Dust", 10, 10, 20, BLACK);
          
     EndDrawing();
     }
