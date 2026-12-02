@@ -21,22 +21,22 @@ enum materialFlags : uint8_t {
     F_FALL = 1 << 0,                // Tries to fall straight down
     F_DIAGONAL = 1 << 1,            // Slides down diagonally if open
     F_SIDEWAYS = 1 << 2,            // Spreads across flat ground if open
-    F_DRIFT = 1 << 3,               // Drifts sideways if falling
-    F_CORNER_BLOCKING = 1 << 4      // Blocks diagonal movement if a corner is blocked (prevents moving through "gaps" in walls)
+    F_DRIFT = 1 << 3                // Drifts sideways if falling
 };
 
 struct materialProperties {
     Color color;
     uint8_t flags;
+    float density;
 };
 
 // Assigns the color and property flags to each material
 inline const materialProperties MATS[(int)M_COUNT] = {
-    { RAYWHITE, 0 },    // empty
-    { BLACK, 0 },       // wall
-    { BEIGE,        F_FALL | F_DIAGONAL | F_CORNER_BLOCKING },              // sand
-    { LIGHTGRAY,    F_DIAGONAL | F_CORNER_BLOCKING | F_DRIFT },    // dust
-    { BLUE,         F_FALL | F_DIAGONAL | F_SIDEWAYS }                      // water
+    { RAYWHITE, 0, 0 },     // empty
+    { BLACK, 0, 999 },      // wall
+    { BEIGE,        F_FALL | F_DIAGONAL, 2 },               // sand
+    { LIGHTGRAY,   F_DRIFT | F_DIAGONAL, 0.5 },             // dust
+    { BLUE,         F_FALL | F_DIAGONAL | F_SIDEWAYS, 1 }   // water
 };
 
 struct Cell {
@@ -96,13 +96,16 @@ inline void updateCell(cellGrid& g, int x, int y) {
         }
     }
     auto open = [&](int dx, int dy) { return g.inBounds(x + dx, y + dy) && n[dy + 1][dx + 1] == M_EMPTY; };
+    auto canEnter = [&](int dx, int dy) {
+        return MATS[(int)n[dy + 1][dx + 1]].density < MATS[(int)self].density;
+    };
 
     int r = GetRandomValue(0, 1) * 2 - 1; // either 1 or -1
 
     // Allow moves if the material has the right flag and the target is open
     bool down = (f & F_FALL) && open(0, 1);
-    bool dl = (f & F_DIAGONAL) && open(-1, 1) && (!(f & F_CORNER_BLOCKING) || open(-1, 0));
-    bool dr = (f & F_DIAGONAL) && open(1, 1) && (!(f & F_CORNER_BLOCKING) || open(1, 0));
+    bool dl = (f & F_DIAGONAL) && canEnter(-1, 1) && canEnter(-1, 0);
+    bool dr = (f & F_DIAGONAL) && canEnter(1, 1) && canEnter(1, 0);
     bool sl = (f & F_SIDEWAYS) && open(-1, 0);
     bool sr = (f & F_SIDEWAYS) && open(1, 0);
     // A second check for falling that runs AFTER diagonal checks, so lighter materials can drift and still settle
@@ -119,9 +122,11 @@ inline void updateCell(cellGrid& g, int x, int y) {
     else if (down2)     { dy = 1; }
 
     if (dx != 0 || dy != 0) {
-        g.Set(x, y, M_EMPTY);
+        cellMaterial target = g.Get(x + dx, y + dy);
+        g.Set(x, y, target);
         g.Set(x + dx, y + dy, self);
         g.markUpdated(x + dx, y + dy, true);
+        g.markUpdated(x, y, true);
     }
 }
 
