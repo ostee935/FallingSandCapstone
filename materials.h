@@ -10,6 +10,7 @@ enum cellMaterial : uint8_t {
     M_SAND,
     M_DUST,
     M_WATER,
+    M_OIL,
 
     // last member can be used for total material #
     M_COUNT
@@ -25,6 +26,7 @@ enum materialFlags : uint8_t {
 };
 
 struct materialProperties {
+    const char* name;
     Color color;
     uint8_t flags;
     float density;
@@ -32,11 +34,12 @@ struct materialProperties {
 
 // Assigns the color and property flags to each material
 inline const materialProperties MATS[(int)M_COUNT] = {
-    { RAYWHITE, 0, 0 },     // empty
-    { BLACK, 0, 999 },      // wall
-    { BEIGE,        F_FALL | F_DIAGONAL, 2 },               // sand
-    { LIGHTGRAY,   F_DRIFT | F_DIAGONAL, 0.5 },             // dust
-    { BLUE,         F_FALL | F_DIAGONAL | F_SIDEWAYS, 1 }   // water
+    { "empty",  RAYWHITE,   0, 0 },
+    { "wall",   BLACK,      0, 999 },
+    { "sand",   BEIGE,      F_FALL | F_DIAGONAL, 2 },
+    { "dust",   LIGHTGRAY,  F_DRIFT | F_DIAGONAL, 0.5 },
+    { "water",  BLUE,       F_FALL | F_DIAGONAL | F_SIDEWAYS, 1 },
+    { "oil",    ORANGE,     F_FALL | F_DIAGONAL | F_SIDEWAYS, 0.8 }
 };
 
 struct Cell {
