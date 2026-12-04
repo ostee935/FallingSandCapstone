@@ -26,9 +26,14 @@ int main(void)
     Rectangle dst = { 0, 0, (float)gridWidth * scale, (float)gridHeight * scale };
 
     cellMaterial current = M_SAND;
+    int brushSize = 1;
 
+    // Buttons
     auto buttonRect = [&](int m) {
         return Rectangle{ (float)(screenWidth - panelWidth + 10), (float)(10 + (m - 1) * 40), 30, 30 };
+    };
+    auto brushRect = [&](int i) {
+    return Rectangle{ (float)(screenWidth - panelWidth + 10), (float)(screenHeight - 40 * (3 - i)), 30, 30 };
     };
 
     // --- Main Gameloop --- 
@@ -43,6 +48,9 @@ int main(void)
             current = (cellMaterial)m;
         }
     }
+    for (int i = 0; i < 3; i++)
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), brushRect(i)))
+            brushSize = i + 1;
 
     // Material Selection
     if (IsKeyPressed(KEY_ONE)) current = M_SAND;
@@ -51,11 +59,13 @@ int main(void)
     if (IsKeyPressed(KEY_FOUR)) current = M_WALL;
     if (IsKeyPressed(KEY_FIVE)) current = M_OIL;
 
-    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-        grid.Set(gx, gy, current);
-    }
-    if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-        grid.Set(gx, gy, M_EMPTY);
+    if (gx < gridWidth) {     // blocks painting when the mouse is over the panel
+    int off = brushSize / 2;
+    for (int dy = -off; dy < brushSize - off; dy++)
+        for (int dx = -off; dx < brushSize - off; dx++) {
+            if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))  grid.Set(gx + dx, gy + dy, current);
+            if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) grid.Set(gx + dx, gy + dy, M_EMPTY);
+        }
     }
 
     // Simulation
@@ -75,16 +85,23 @@ int main(void)
         UpdateTexture(texture, image.data);
         DrawTexturePro(texture, src, dst, Vector2{0,0}, 0.0f, WHITE);
 
-        // Material selection buttons
+        // Material selection and brush size buttons
         for (int m = 1; m < (int)M_COUNT; m++) {
             Rectangle r = buttonRect(m);
             DrawRectangleRec(r, MATS[m].color);
             if (m == current) DrawRectangleLinesEx(r, 2, BLACK);
         }
+        for (int i = 0; i < 3; i++) {
+            Rectangle r = brushRect(i);
+            DrawRectangleRec(r, LIGHTGRAY);
+            DrawText(TextFormat("%dx", i + 1, i + 1), (int)r.x + 4, (int)r.y + 11, 14, BLACK);
+            if (i + 1 == brushSize) DrawRectangleLinesEx(r, 2, BLACK);
+        }
 
         // Cursor outline
+        int off = brushSize / 2;
         if (grid.inBounds(gx, gy)) {
-            DrawRectangleLines(gx * scale, gy * scale, scale, scale, BLACK);
+            DrawRectangleLines((gx - off) * scale, (gy - off) * scale, brushSize * scale, brushSize * scale, BLACK);
         }
 
         if (current == M_SAND) DrawText("Selected Sand", 10, 10, 20, BLACK);
@@ -92,6 +109,7 @@ int main(void)
         if (current == M_WALL) DrawText("Selected Wall", 10, 10, 20, BLACK);
         if (current == M_DUST) DrawText("Selected Dust", 10, 10, 20, BLACK);
         if (current == M_OIL) DrawText("Selected Oil", 10, 10, 20, BLACK);
+
     EndDrawing();
     }
 
