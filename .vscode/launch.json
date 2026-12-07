@@ -5,8 +5,8 @@
       "name": "Run",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${fileDirname}/${fileBasenameNoExtension}.exe",
-      "cwd": "${fileDirname}",
+      "program": "${workspaceFolder}/FallingSandCapstone.exe",
+      "cwd": "${workspaceFolder}",
       "preLaunchTask": "build",
       "MIMode": "gdb",
       "miDebuggerPath": "C:/raylib/w64devkit/bin/gdb.exe"

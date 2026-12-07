@@ -19,7 +19,7 @@ int main(void)
 
     cellGrid grid(gridWidth, gridHeight);
 
-    // Window Settings
+    // Window Settings and defaults
     Image image = GenImageColor(gridWidth, gridHeight, RAYWHITE);
     Texture2D texture = LoadTextureFromImage(image);
     Rectangle src = { 0, 0, (float)gridWidth, (float)gridHeight };
@@ -39,7 +39,7 @@ int main(void)
     // --- Main Gameloop --- 
     while (!WindowShouldClose()) {
 
-    // Input
+    // -- Input --
     int gx = GetMouseX() / scale;
     int gy = GetMouseY() / scale;
 
@@ -68,7 +68,7 @@ int main(void)
         }
     }
 
-    // Simulation
+    // -- Simulation --
     Step(grid);
 
     // Render Grid
@@ -78,7 +78,7 @@ int main(void)
             ImageDrawPixel(&image, x, y, c);
         }
 
-    // Draw
+    // -- Draw --
     BeginDrawing();
         ClearBackground(DARKGRAY);
 

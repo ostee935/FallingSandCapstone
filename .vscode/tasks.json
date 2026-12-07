@@ -7,8 +7,9 @@
       "command": "g++",
       "args": [
         "-g",
-        "${file}",
-        "-o", "${fileDirname}/${fileBasenameNoExtension}.exe",
+        "${workspaceFolder}/src/FallingSandCapstone.cpp",
+        "-o", "${workspaceFolder}/FallingSandCapstone.exe",
+        "-I${workspaceFolder}/src",
         "-IC:/raylib/raylib/src",
         "-LC:/raylib/raylib/src",
         "-lraylib", "-lopengl32", "-lgdi32", "-lwinmm"

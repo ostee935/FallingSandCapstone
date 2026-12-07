@@ -32,14 +32,14 @@ struct materialProperties {
     float density;
 };
 
-// Assigns the color and property flags to each material
+// Assigns name, color, flags and density to each material
 inline const materialProperties MATS[(int)M_COUNT] = {
     { "empty",  RAYWHITE,   0, 0 },
     { "wall",   BLACK,      0, 999 },
     { "sand",   BEIGE,      F_FALL | F_DIAGONAL, 2 },
     { "dust",   LIGHTGRAY,  F_DRIFT | F_DIAGONAL, 0.5 },
     { "water",  BLUE,       F_FALL | F_DIAGONAL | F_SIDEWAYS, 1 },
-    { "oil",    ORANGE,     F_FALL | F_DIAGONAL | F_SIDEWAYS, 0.8 }
+    { "oil",    GOLD,     F_FALL | F_DIAGONAL | F_SIDEWAYS, 0.8 }
 };
 
 struct Cell {
@@ -86,6 +86,7 @@ private:
     std::vector<Cell> cells;
 };
 
+// Physics logic for flags
 inline void updateCell(cellGrid& g, int x, int y) {
     cellMaterial self = g.Get(x, y);
     uint8_t f = MATS[(int)self].flags;
