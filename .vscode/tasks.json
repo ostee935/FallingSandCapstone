@@ -7,7 +7,9 @@
       "command": "g++",
       "args": [
         "-g",
-        "${workspaceFolder}/src/FallingSandCapstone.cpp",
+        "${workspaceFolder}/src/main.cpp",
+        "${workspaceFolder}/src/materials.cpp",
+        "${workspaceFolder}/src/simulation.cpp",
         "-o", "${workspaceFolder}/FallingSandCapstone.exe",
         "-I${workspaceFolder}/src",
         "-IC:/raylib/raylib/src",

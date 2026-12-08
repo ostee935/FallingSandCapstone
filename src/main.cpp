@@ -1,7 +1,9 @@
 #include "raylib.h"
+#include "grid.h"
+#include "materials.h"
+#include "simulation.h"
 #include <cstdint>
 #include <vector>
-#include "materials.h"
 using namespace std;
 
 int main(void)
