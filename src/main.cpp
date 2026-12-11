@@ -22,7 +22,7 @@ int main(void)
     cellGrid grid(gridWidth, gridHeight);
 
     // Window Settings and defaults
-    Image image = GenImageColor(gridWidth, gridHeight, RAYWHITE);
+    Image image = GenImageColor(gridWidth, gridHeight, DARKGRAY);
     Texture2D texture = LoadTextureFromImage(image);
     Rectangle src = { 0, 0, (float)gridWidth, (float)gridHeight };
     Rectangle dst = { 0, 0, (float)gridWidth * scale, (float)gridHeight * scale };
@@ -54,13 +54,6 @@ int main(void)
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), brushRect(i)))
             brushSize = i + 1;
 
-    // Material Selection
-    if (IsKeyPressed(KEY_ONE)) current = M_SAND;
-    if (IsKeyPressed(KEY_TWO)) current = M_WATER;
-    if (IsKeyPressed(KEY_THREE)) current = M_DUST;
-    if (IsKeyPressed(KEY_FOUR)) current = M_WALL;
-    if (IsKeyPressed(KEY_FIVE)) current = M_OIL;
-
     if (gx < gridWidth) {     // blocks painting when the mouse is over the panel
     int off = brushSize / 2;
     for (int dy = -off; dy < brushSize - off; dy++)
@@ -82,10 +75,10 @@ int main(void)
 
     // -- Draw --
     BeginDrawing();
-        ClearBackground(DARKGRAY);
+        ClearBackground(RAYWHITE);
 
         UpdateTexture(texture, image.data);
-        DrawTexturePro(texture, src, dst, Vector2{0,0}, 0.0f, WHITE);
+        DrawTexturePro(texture, src, dst, Vector2{0,0}, 0.0f, RAYWHITE);
 
         // Material selection and brush size buttons
         for (int m = 1; m < (int)M_COUNT; m++) {
@@ -95,22 +88,17 @@ int main(void)
         }
         for (int i = 0; i < 3; i++) {
             Rectangle r = brushRect(i);
-            DrawRectangleRec(r, LIGHTGRAY);
+            DrawRectangleRec(r, RAYWHITE);
             DrawText(TextFormat("%dx", i + 1, i + 1), (int)r.x + 4, (int)r.y + 11, 14, BLACK);
             if (i + 1 == brushSize) DrawRectangleLinesEx(r, 2, BLACK);
         }
+        DrawText(TextFormat("Selected %s", MATS[(int)current].name), 10, 10, 20, RAYWHITE);
 
         // Cursor outline
         int off = brushSize / 2;
         if (grid.inBounds(gx, gy)) {
             DrawRectangleLines((gx - off) * scale, (gy - off) * scale, brushSize * scale, brushSize * scale, BLACK);
         }
-
-        if (current == M_SAND) DrawText("Selected Sand", 10, 10, 20, BLACK);
-        if (current == M_WATER) DrawText("Selected Water", 10, 10, 20, BLACK);
-        if (current == M_WALL) DrawText("Selected Wall", 10, 10, 20, BLACK);
-        if (current == M_DUST) DrawText("Selected Dust", 10, 10, 20, BLACK);
-        if (current == M_OIL) DrawText("Selected Oil", 10, 10, 20, BLACK);
 
     EndDrawing();
     }
