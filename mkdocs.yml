@@ -1,0 +1,8 @@
+site_name: Falling Sand Project
+  
+theme:
+  name: material
+  palette:
+    scheme: default
+    primary: orange
+    accent: blue
