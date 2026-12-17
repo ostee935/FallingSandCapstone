@@ -1,4 +1,4 @@
-# Falling Sand Simulation
+# Falling Sand Project
 
 ![Showcase](docs/images/showcase.gif)
 
