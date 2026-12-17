@@ -9,10 +9,10 @@ using namespace std;
 int main(void)
 {
     // --- Initialization ---
-    const int scale = 4;
+    const int scale = 5;
     const int panelWidth = 50;
-    const int screenWidth = 800 + panelWidth;
-    const int screenHeight = 450;
+    const int screenWidth = 1000 + panelWidth ;
+    const int screenHeight = 600;
     const int gridWidth = (screenWidth - panelWidth) / scale;
     const int gridHeight = screenHeight / scale;
 
